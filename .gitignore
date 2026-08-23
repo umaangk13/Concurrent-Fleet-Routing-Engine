@@ -1,0 +1,26 @@
+# Compiled binaries
+solution
+helper
+test
+*.out
+*.o
+
+# Windows metadata & editor files
+*:Zone.Identifier
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Temporary scripts & extraction
+extract.py
+pdf_extracted.txt
+__pycache__/
+*.pyc
+
+# Intermediate drafts & backup files
+code5*.c
+code5*.out
+test.c
+test.out
+old/
