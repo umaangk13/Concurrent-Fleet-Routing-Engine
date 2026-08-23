@@ -36,47 +36,47 @@ A high-performance, real-time concurrent fleet scheduling and autonomous route p
 The engine operates on a synchronized, discrete-event turn cycle between two primary processes - **Coordinator** (`helper`) and **Routing Brain** (`solution`) - along with a cluster of **S Solver Threads**.
 
 ```
- +-------------------------------------------------------------------------+
- |                                                                         |
- |                      COORDINATOR  (helper process)                      |
- |                                                                         |
- |    Reads testcase -> Initializes IPC -> Spawns solver threads            |
- |    Manages turn loop, validates auth strings, updates world state       |
- |                                                                         |
- +----+------------------------+----------------------------------+--------+
-      |                        |                                  |
-      |  TurnChangeResponse    |  TurnReadyRequest                |  Solver Protocol
-      |  (mtype = 2)           |  (mtype = 1)                    |  (mtype = 2, 3, 4)
-      v                        ^                                  v
- +----+------------------------+----+                  +----------+----------+
- |       Main Message Queue         |                  |  S Solver Msg Queues |
- |    (turn synchronization)        |                  |  (auth-string IPC)   |
- +----+------------------------+----+                  +----------+----------+
-      |                        |                                  |
-      |                        |                                  |  S worker threads
-      v                        |                                  |
- +----+------------------------+----------------------------------+--------+
- |                                                                         |
- |                   ROUTING BRAIN  (solution process)                      |
- |                                                                         |
- |   +---------------------+  +-------------------+  +------------------+  |
- |   |  Dynamic A* Search  |  | Fleet State Mach. |  |  POSIX Solvers   |  |
- |   |  (Binary Min-Heap)  |  |   & Dispatcher    |  |  (pthreads Pool) |  |
- |   +---------------------+  +-------------------+  +------------------+  |
- |                                                                         |
- +---------------------------------+---------------------------------------+
-                                   |
-                     Zero-Copy SHM | (shmget / shmat)
-                                   v
-              +--------------------------------------------+
-              |         MainSharedMemory Segment           |
-              |                                            |
-              |  > Truck positions & movement directions   |
-              |  > Pickup & dropoff command arrays         |
-              |  > Auth-string buffers (per truck)         |
-              |  > New package requests & locations        |
-              |  > Toll booth delay counters               |
-              +--------------------------------------------+
++----------------------------------------------------------------------+
+|                                                                      |
+|                    COORDINATOR (helper process)                       |
+|                                                                      |
+|  Reads testcase -> Initializes IPC -> Spawns solver threads          |
+|  Manages turn loop, validates auth strings, updates world state      |
+|                                                                      |
++---+------------------------+-------------------------------+--------+
+    |                        |                                |
+    |  TurnChangeResponse    |  TurnReadyRequest              |  Solver Protocol
+    |  (mtype = 2)           |  (mtype = 1)                  |  (mtype = 2, 3, 4)
+    v                        ^                                v
++---+------------------------+---+                 +----------+----------+
+|      Main Message Queue        |                 | S Solver Msg Queues  |
+|   (turn synchronization)       |                 |  (auth-string IPC)   |
++---+------------------------+---+                 +----------+----------+
+    |                        |                                |
+    |                        |                                |  S worker threads
+    v                        |                                |
++---+------------------------+--------------------------------+--------+
+|                                                                      |
+|                  ROUTING BRAIN (solution process)                     |
+|                                                                      |
+|  +---------------------+ +-------------------+ +------------------+  |
+|  |  Dynamic A* Search  | | Fleet State Mach. | |  POSIX Solvers   |  |
+|  |  (Binary Min-Heap)  | |   & Dispatcher    | |  (pthreads Pool) |  |
+|  +---------------------+ +-------------------+ +------------------+  |
+|                                                                      |
++-------------------------------+--------------------------------------+
+                                |
+                  Zero-Copy SHM | (shmget / shmat)
+                                v
+           +--------------------------------------------+
+           |        MainSharedMemory Segment             |
+           |                                             |
+           |  > Truck positions & movement directions    |
+           |  > Pickup & dropoff command arrays          |
+           |  > Auth-string buffers (per truck)          |
+           |  > New package requests & locations         |
+           |  > Toll booth delay counters                |
+           +--------------------------------------------+
 ```
 
 ### IPC Protocol - Turn Lifecycle
@@ -128,19 +128,19 @@ Moving a vehicle carrying **L** packages requires an authorization string `W` of
 Each truck runs an autonomous finite-state machine:
 
 ```
-                        +------------------+
-            +---------->|    TRUCK_IDLE     |<---------------------+
-            |           +--------+---------+                      |
-            |                    |                                 |
-            |                    |  Assign nearest                 |  All packages
-            |                    |  unassigned package             |  delivered
-            |                    v                                 |
-            |           +--------+---------+    Pickup done   +---+----------------+
-            |           | GOING_TO_PICKUP  +----------------->| GOING_TO_DROPOFF   |
-            |           +------------------+                  +---+----------------+
-            |                                                     |
-            |               More pickups queued?                  |
-            +----------------- No <-------------------------------+
+                    +--------------------+
+        +---------->|     TRUCK_IDLE     |<--------------------+
+        |           +---------+----------+                     |
+        |                     |                                |
+        |                     |  Assign nearest                |  All packages
+        |                     |  unassigned package            |  delivered
+        |                     v                                |
+        |           +---------+----------+   Pickup done   +--+-------------------+
+        |           |  GOING_TO_PICKUP   +---------------->|  GOING_TO_DROPOFF    |
+        |           +--------------------+                 +--+-------------------+
+        |                                                     |
+        |              More pickups queued?                    |
+        +---------------- No <--------------------------------+
 ```
 
 - **Clustering & Capacity** - Trucks greedily batch nearby pickup requests up to `TRUCK_MAX_CAP = 20` packages.
