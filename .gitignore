@@ -18,9 +18,13 @@ pdf_extracted.txt
 __pycache__/
 *.pyc
 
+# Root-level PDFs (spec copies kept in docs/)
+OS2025_A2*.pdf
+
 # Intermediate drafts & backup files
 code5*.c
-code5*.out
 test.c
-test.out
 old/
+
+# Generated testcases (reproducible via testcase_gen.py)
+testcase*.txt
