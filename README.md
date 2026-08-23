@@ -38,45 +38,45 @@ The engine operates on a synchronized, discrete-event turn cycle between two pri
 ```
 +----------------------------------------------------------------------+
 |                                                                      |
-|                    COORDINATOR (helper process)                       |
+|                    COORDINATOR (helper process)                      |
 |                                                                      |
 |  Reads testcase -> Initializes IPC -> Spawns solver threads          |
 |  Manages turn loop, validates auth strings, updates world state      |
 |                                                                      |
-+---+------------------------+-------------------------------+--------+
-    |                        |                                |
-    |  TurnChangeResponse    |  TurnReadyRequest              |  Solver Protocol
-    |  (mtype = 2)           |  (mtype = 1)                  |  (mtype = 2, 3, 4)
-    v                        ^                                v
-+---+------------------------+---+                 +----------+----------+
-|      Main Message Queue        |                 | S Solver Msg Queues  |
-|   (turn synchronization)       |                 |  (auth-string IPC)   |
-+---+------------------------+---+                 +----------+----------+
-    |                        |                                |
-    |                        |                                |  S worker threads
-    v                        |                                |
-+---+------------------------+--------------------------------+--------+
++---+------------------------+------------------------------+---------+
+    |                        |                              |
+    |  TurnChangeResponse    |  TurnReadyRequest            |  Solver Protocol
+    |  (mtype = 2)           |  (mtype = 1)                 |  (mtype = 2, 3, 4)
+    v                        ^                              v
++---+------------------------+---+                 +--------+---------+
+|      Main Message Queue        |                 | S Solver Msg Queues |
+|   (turn synchronization)       |                 |  (auth-string IPC)  |
++---+------------------------+---+                 +--------+---------+
+    |                        |                              |
+    |                        |                              |  S worker threads
+    v                        |                              |
++---+------------------------+------------------------------+---------+
 |                                                                      |
-|                  ROUTING BRAIN (solution process)                     |
+|                   ROUTING BRAIN (solution process)                   |
 |                                                                      |
 |  +---------------------+ +-------------------+ +------------------+  |
 |  |  Dynamic A* Search  | | Fleet State Mach. | |  POSIX Solvers   |  |
 |  |  (Binary Min-Heap)  | |   & Dispatcher    | |  (pthreads Pool) |  |
 |  +---------------------+ +-------------------+ +------------------+  |
 |                                                                      |
-+-------------------------------+--------------------------------------+
-                                |
-                  Zero-Copy SHM | (shmget / shmat)
-                                v
-           +--------------------------------------------+
-           |        MainSharedMemory Segment             |
-           |                                             |
-           |  > Truck positions & movement directions    |
-           |  > Pickup & dropoff command arrays          |
-           |  > Auth-string buffers (per truck)          |
-           |  > New package requests & locations         |
-           |  > Toll booth delay counters                |
-           +--------------------------------------------+
++----------------------------------+-----------------------------------+
+                                   |
+                     Zero-Copy SHM | (shmget / shmat)
+                                   v
+           +-----------------------+-----------------------+
+           |           MainSharedMemory Segment            |
+           |                                               |
+           |  > Truck positions & movement directions      |
+           |  > Pickup & dropoff command arrays            |
+           |  > Auth-string buffers (per truck)            |
+           |  > New package requests & locations           |
+           |  > Toll booth delay counters                  |
+           +-----------------------------------------------+
 ```
 
 ### IPC Protocol - Turn Lifecycle
