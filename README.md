@@ -43,19 +43,19 @@ The engine operates on a synchronized, discrete-event turn cycle between two pri
 |  Reads testcase -> Initializes IPC -> Spawns solver threads          |
 |  Manages turn loop, validates auth strings, updates world state      |
 |                                                                      |
-+---+------------------------+------------------------------+---------+
++---+------------------------+------------------------------+----------+
     |                        |                              |
     |  TurnChangeResponse    |  TurnReadyRequest            |  Solver Protocol
     |  (mtype = 2)           |  (mtype = 1)                 |  (mtype = 2, 3, 4)
     v                        ^                              v
-+---+------------------------+---+                 +--------+---------+
-|      Main Message Queue        |                 | S Solver Msg Queues |
-|   (turn synchronization)       |                 |  (auth-string IPC)  |
-+---+------------------------+---+                 +--------+---------+
++---+------------------------+---+               +----------+----------+
+|      Main Message Queue        |               | S Solver Msg Queues |
+|   (turn synchronization)       |               |  (auth-string IPC)  |
++---+------------------------+---+               +----------+----------+
     |                        |                              |
     |                        |                              |  S worker threads
     v                        |                              |
-+---+------------------------+------------------------------+---------+
++---+------------------------+------------------------------+----------+
 |                                                                      |
 |                   ROUTING BRAIN (solution process)                   |
 |                                                                      |
