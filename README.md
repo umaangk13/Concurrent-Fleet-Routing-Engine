@@ -8,8 +8,6 @@
 
 A high-performance, real-time concurrent fleet scheduling and autonomous route planning engine written in C. The system solves a dynamic vehicle routing problem featuring dynamic package arrivals, time-to-live (TTL) expiry deadlines, capacity constraints, hidden toll booth delays, and cryptographic move-authorization challenges - all coordinated through a distributed POSIX multi-threaded solver cluster communicating over System V IPC.
 
-\---
-
 ## Table of Contents
 
 - [Key Technical Highlights](#key-technical-highlights)
@@ -19,8 +17,6 @@ A high-performance, real-time concurrent fleet scheduling and autonomous route p
 - [Getting Started](#getting-started)
 - [Performance & Evaluation](#performance--evaluation)
 
-\---
-
 ## Key Technical Highlights
 
 - **System V IPC Architecture** - Zero-copy inter-process communication using shared memory (`shmget`/`shmat`/`shmdt`) for high-throughput state exchange between the simulation coordinator (`helper`) and the routing brain (`solution`), complemented by System V message queues (`msgget`/`msgsnd`/`msgrcv`) for turn synchronization.
@@ -28,8 +24,6 @@ A high-performance, real-time concurrent fleet scheduling and autonomous route p
 - **Dynamic A\* Search with Binary Min-Heap** - Custom O(log V) priority queue powering A\* pathfinding with dynamic cost map learning that updates toll penalty weights upon detection to route trucks around congested intersections.
 - **Greedy Fleet Dispatching & Chained Logistics** - Multi-package pickup and drop-off batching (up to 20 packages per vehicle) optimizing for minimum expiration penalties and maximum spatial locality.
 - **Terminal Visualizer** - Real-time interactive NCurses dashboard displaying grid states, active fleet coordinates, package statuses, and delivery metrics.
-
-\---
 
 ## System Architecture & IPC Protocol
 
@@ -88,8 +82,6 @@ The engine operates on a synchronized, discrete-event turn cycle between two pri
 | **3** | Student ↔ Solvers | For each loaded truck that needs to move, `solution` spawns S POSIX threads to brute-force the authentication string across the S solver message queues in parallel. |
 | **4** | Student → SHM → Helper | `solution` populates `truckMovementInstructions`, `pickUpCommands`, `dropOffCommands`, and `authStrings` in shared memory, then sends a `TurnReadyRequest` (mtype=1). |
 | **5** | Helper (internal) | Coordinator validates auth strings, applies truck physics, updates package lifecycles (pickups, dropoffs, expirations), and advances the turn clock. |
-
-\---
 
 ## Core Algorithms & Engineering Design
 
@@ -153,8 +145,6 @@ An integrated NCurses TUI provides observability during execution:
 - Color-coded grid cells: active trucks (green), toll-stalled trucks (yellow), active pickups (cyan), completed drops (red).
 - Real-time HUD showing elapsed execution time, current turn count, remaining packages, and active solver threads.
 
-\---
-
 ## Repository Structure
 
 ```
@@ -171,8 +161,6 @@ Concurrent-Fleet-Routing-Engine/
 |   \-- OS2025_A2_Specification.pdf    Formal project specification
 \-- .gitignore          Build artifact and metadata exclusions
 ```
-
-\---
 
 ## Getting Started
 
@@ -230,8 +218,6 @@ Then run:
 ```bash
 python3 testcase_gen.py
 ```
-
-\---
 
 ## Performance & Evaluation
 
